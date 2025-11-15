@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Language Translator Pro 🌐</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.14.305/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Poppins", sans-serif; }
+    body {
+      display: flex; align-items: center; justify-content: center; padding: 20px 10px; min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      animation: gradientShift 10s ease infinite; background-size: 200% 200%;
+    }
+    @keyframes gradientShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    @keyframes floatIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes modalSlide { from { opacity: 0; transform: translateY(-50px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .container {
+      max-width: 900px; width: 100%; padding: 30px;
+      background: linear-gradient(145deg, #ffffff, #f0f0f0);
+      border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      animation: floatIn 0.8s ease-out;
+    }
+    .app-header { text-align: center; margin-bottom: 30px; }
+    .app-header h1 {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      font-size: 36px; font-weight: 700; margin-bottom: 8px;
+    }
+    .app-header p { color: #666; font-size: 14px; }
+    
+    .wrapper {
+      border-radius: 15px; border: 2px solid transparent; overflow: hidden; margin-bottom: 20px;
+      background: linear-gradient(white, white) padding-box, linear-gradient(135deg, #667eea, #764ba2, #f093fb) border-box;
+    }
+    .text-input { display: flex; border-bottom: 2px solid #e0e0e0; }
+    .text-input textarea {
+      height: 250px; width: 100%; border: none; outline: none; resize: none;
+      font-size: 18px; padding: 15px; color: #2c3e50; font-weight: 500;
+    }
+    .from-text { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); }
+    .to-text { border-left: 2px solid #e0e0e0; background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); }
+    .text-input textarea::placeholder { color: #7f8c8d; font-weight: 400; }
+    .text-input textarea::-webkit-scrollbar { width: 4px; }
+    .text-input textarea::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 8px;
+    }
+    
+    .controls {
+      list-style: none; padding: 12px 15px;
+      background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .controls .row { display: flex; align-items: center; gap: 15px; }
+    .controls .icons { display: flex; gap: 10px; }
+    .controls .icons i {
+      color: #5a67d8; font-size: 18px; cursor: pointer;
+      transition: all 0.3s ease; padding: 8px;
+    }
+    .controls .icons i:hover { color: #764ba2; transform: scale(1.2); }
+    .controls select {
+      color: #2c3e50; border: none; outline: none; font-size: 18px;
+      background: transparent; padding: 5px; font-weight: 600; cursor: pointer;
+    }
+    .exchange {
+      color: #5a67d8; cursor: pointer; font-size: 20px; transition: all 0.3s ease;
+      padding: 10px; background: white; border-radius: 50%;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    .exchange:hover { transform: rotate(180deg) scale(1.2); color: #764ba2; }
+    
+    .pdf-section {
+      background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+      padding: 20px; border-radius: 15px; margin-bottom: 20px;
+    }
+    .pdf-section h3 { color: #2c3e50; margin-bottom: 15px; font-size: 18px; }
+    
+    input[type="file"] {
+      padding: 12px; border: 2px dashed #667eea; border-radius: 10px;
+      background: white; width: 100%; cursor: pointer; font-weight: 500;
+      color: #2c3e50; transition: all 0.3s ease; margin-bottom: 10px;
+    }
+    input[type="file"]:hover { border-color: #764ba2; transform: scale(1.02); }
+    
+    .container button {
+      width: 100%; padding: 16px; outline: none; border: none; color: #fff;
+      cursor: pointer; margin-top: 10px; font-size: 17px; font-weight: 600;
+      border-radius: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+      transition: all 0.3s ease; position: relative; overflow: hidden;
+    }
+    .container button::before {
+      content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.5s;
+    }
+    .container button:hover::before { left: 100%; }
+    .container button:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(102, 126, 234, 0.6); }
+    .container button:active { transform: translateY(0); }
+    
+    #view-history-btn {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%) !important;
+      box-shadow: 0 8px 20px rgba(240, 147, 251, 0.4) !important;
+    }
+    #view-history-btn:hover { box-shadow: 0 12px 30px rgba(240, 147, 251, 0.6) !important; }
+    
+    #clear-history-btn {
+      background: linear-gradient(135deg, #fa709a 0%, #fee140 100%) !important;
+      box-shadow: 0 8px 20px rgba(250, 112, 154, 0.4) !important;
+    }
+    #clear-history-btn:hover { box-shadow: 0 12px 30px rgba(250, 112, 154, 0.6) !important; }
+    
+    #translate-pdf, #download-translation {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%) !important;
+      box-shadow: 0 8px 20px rgba(79, 172, 254, 0.4) !important;
+    }
+    #translate-pdf:hover, #download-translation:hover {
+      box-shadow: 0 12px 30px rgba(79, 172, 254, 0.6) !important;
+    }
+    
+    #history-modal {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7); z-index: 1000; backdrop-filter: blur(5px);
+    }
+    #history-modal .modal-content {
+      background: linear-gradient(145deg, #ffffff, #f0f0f0);
+      margin: 50px auto; padding: 30px; width: 80%; max-width: 600px;
+      max-height: 80vh; overflow-y: auto; border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); animation: modalSlide 0.4s ease-out;
+    }
+    #history-modal h2 {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      font-size: 28px; margin-bottom: 20px;
+    }
+    #history-list > div {
+      border: 2px solid #e0e0e0; padding: 15px; margin: 15px 0; border-radius: 12px;
+      background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1); transition: all 0.3s ease;
+    }
+    #history-list > div:hover { transform: translateX(5px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+    .close-modal {
+      width: 100%; padding: 12px; margin-top: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    
+    @media (max-width: 660px) {
+      .container { padding: 20px; }
+      .text-input { flex-direction: column; }
+      .to-text { border-left: 0px; border-top: 2px solid #e0e0e0; }
+      .text-input textarea { height: 200px; }
+      .controls .row .icons { display: none; }
+      .container button { padding: 13px; font-size: 16px; }
+      .controls select { font-size: 16px; }
+      .exchange { font-size: 14px; }
+    }
+    
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app-header">
+      <h1>🌐 Language Translator Pro</h1>
+      <p>Translate text and PDFs with OCR support • Supports 30+ languages</p>
+    </div>
+
+    <div class="wrapper">
+      <div class="text-input">
+        <textarea spellcheck="false" class="from-text" placeholder="Enter text or upload PDF"></textarea>
+        <textarea spellcheck="false" readonly class="to-text" placeholder="Translation"></textarea>
+      </div>
+
+      <ul class="controls">
+        <li class="row from">
+          <div class="icons">
+            <i data-action="from-volume" class="fas fa-volume-up" title="Speak"></i>
+            <i data-action="from-copy" class="fas fa-copy" title="Copy"></i>
+          </div>
+          <select id="from-select"></select>
+        </li>
+
+        <li class="exchange"><i class="fas fa-exchange-alt"></i></li>
+
+        <li class="row to">
+          <select id="to-select"></select>
+          <div class="icons">
+            <i data-action="to-volume" class="fas fa-volume-up" title="Speak"></i>
+            <i data-action="to-copy" class="fas fa-copy" title="Copy"></i>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="pdf-section">
+      <h3>📄 PDF Translation (with OCR)</h3>
+      <input type="file" id="pdf-upload" accept="application/pdf" />
+      <button id="translate-pdf"><i class="fas fa-file-pdf"></i> Translate PDF</button>
+    </div>
+
+    <button id="translate-text-btn"><i class="fas fa-language"></i> Translate Text</button>
+    <button id="download-translation"><i class="fas fa-download"></i> Download Translation</button>
+    <button id="view-history-btn"><i class="fas fa-history"></i> View History</button>
+    <button id="clear-history-btn"><i class="fas fa-trash"></i> Clear History</button>
+  </div>
+
+  <div id="history-modal">
+    <div class="modal-content">
+      <h2>📜 Translation History</h2>
+      <div id="history-list"></div>
+      <button class="close-modal">Close</button>
+    </div>
+  </div>
+
+  <script>
+    // Languages data
+    const languages = {
+      "en": "English", "hi": "Hindi", "es": "Spanish", "fr": "French", "de": "German",
+      "zh": "Chinese", "ja": "Japanese", "ko": "Korean", "ru": "Russian", "ar": "Arabic",
+      "pt": "Portuguese", "bn": "Bengali", "pa": "Punjabi", "mr": "Marathi", "te": "Telugu",
+      "ta": "Tamil", "ur": "Urdu", "gu": "Gujarati", "kn": "Kannada", "ml": "Malayalam",
+      "or": "Odia", "as": "Assamese", "ne": "Nepali", "sd": "Sindhi", "si": "Sinhala",
+      "my": "Burmese", "th": "Thai", "vi": "Vietnamese", "id": "Indonesian", "fa": "Persian", "tr": "Turkish"
+    };
+
+    // Initialize language dropdowns
+    window.onload = function() {
+      const fromSelect = document.getElementById("from-select");
+      const toSelect = document.getElementById("to-select");
+      for (let code in languages) {
+        let optionFrom = document.createElement("option");
+        optionFrom.value = code;
+        optionFrom.textContent = languages[code];
+        fromSelect.appendChild(optionFrom);
+
+        let optionTo = document.createElement("option");
+        optionTo.value = code;
+        optionTo.textContent = languages[code];
+        toSelect.appendChild(optionTo);
+      }
+      fromSelect.value = "en";
+      toSelect.value = "hi";
+    };
+
+    // Configure PDF.js
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.14.305/pdf.worker.min.js';
+
+    // Copy and Speech handlers
+    document.addEventListener("click", (e) => {
+      const action = e.target.dataset?.action || "";
+      if (action.includes("copy")) {
+        const txt = action.includes("from") 
+          ? document.querySelector(".from-text").value 
+          : document.querySelector(".to-text").value;
+        navigator.clipboard.writeText(txt).then(() => alert("✅ Copied!")).catch(() => {});
+      }
+      if (action.includes("volume")) {
+        const txt = action.includes("from") 
+          ? document.querySelector(".from-text").value 
+          : document.querySelector(".to-text").value;
+        const lang = action.includes("from") 
+          ? document.getElementById("from-select").value || "en" 
+          : document.getElementById("to-select").value || "en";
+        if (!txt) return;
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = lang === "auto" ? "en" : lang;
+        speechSynthesis.speak(u);
+      }
+    });
+
+    // Exchange button
+    document.querySelector(".exchange i")?.addEventListener("click", () => {
+      const fromText = document.querySelector(".from-text");
+      const toText = document.querySelector(".to-text");
+      const fromSelect = document.getElementById("from-select");
+      const toSelect = document.getElementById("to-select");
+      
+      [fromText.value, toText.value] = [toText.value, fromText.value];
+      [fromSelect.value, toSelect.value] = [toSelect.value, fromSelect.value];
+    });
+
+    // Translate Text button
+    document.getElementById("translate-text-btn")?.addEventListener("click", async () => {
+      const fromText = document.querySelector(".from-text").value.trim();
+      const toText = document.querySelector(".to-text");
+      
+      if (!fromText) {
+        alert("⚠️ Please enter text to translate.");
+        return;
+      }
+
+      const fromLang = document.getElementById("from-select").value;
+      const toLang = document.getElementById("to-select").value;
+      toText.value = "Translating...";
+
+      try {
+        const response = await fetch(
+          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(fromText)}&langpair=${fromLang}|${toLang}`
+        );
+        const data = await response.json();
+        
+        if (data.responseData && data.responseData.translatedText) {
+          toText.value = data.responseData.translatedText;
+          saveToHistory(fromText, data.responseData.translatedText);
+        } else {
+          toText.value = "❌ Translation failed. Please try again.";
+        }
+      } catch (error) {
+        toText.value = "❌ Error: " + error.message;
+      }
+    });
+
+    // PDF Translation
+    document.getElementById("translate-pdf").onclick = async function() {
+      const fileInput = document.getElementById("pdf-upload");
+      
+      if (!fileInput.files.length) {
+        alert("⚠️ Please upload a PDF file first.");
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const fromTextarea = document.querySelector(".from-text");
+      const toTextarea = document.querySelector(".to-text");
+      
+      fromTextarea.value = "📄 Processing PDF...";
+      toTextarea.value = "";
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const typedArray = new Uint8Array(arrayBuffer);
+        const pdf = await pdfjsLib.getDocument(typedArray).promise;
+        let extractedText = '';
+        
+        // Try to extract text first
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map(item => item.str).join(' ');
+          extractedText += pageText + ' ';
+        }
+        
+        // If no text found, use OCR
+        if (!extractedText.trim() || extractedText.trim().length < 10) {
+          fromTextarea.value = "🔍 No text found. Using OCR...";
+          extractedText = await extractTextWithOCR(pdf);
+        }
+        
+        fromTextarea.value = extractedText.trim();
+        
+        if (!extractedText.trim()) {
+          alert("❌ Could not extract any text from PDF.");
+          return;
+        }
+        
+        // Auto-translate
+        toTextarea.value = "🔄 Translating...";
+        const fromLang = document.getElementById("from-select").value;
+        const toLang = document.getElementById("to-select").value;
+        const chunks = splitTextIntoChunks(extractedText, 400);
+        let translatedText = '';
+        
+        for (let chunk of chunks) {
+          const response = await fetch(
+            `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${fromLang}|${toLang}`
+          );
+          const data = await response.json();
+          if (data.responseData && data.responseData.translatedText) {
+            translatedText += data.responseData.translatedText + ' ';
+          }
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+        
+        toTextarea.value = translatedText.trim();
+        saveToHistory(extractedText.substring(0, 100) + "...", translatedText.substring(0, 100) + "...");
+        alert("✅ PDF processed and translated successfully!");
+        
+      } catch (error) {
+        console.error("PDF processing error:", error);
+        fromTextarea.value = "";
+        toTextarea.value = "";
+        alert("❌ Error processing PDF: " + error.message);
+      }
+    };
+
+    // OCR function
+    async function extractTextWithOCR(pdf) {
+      let allText = '';
+      const numPages = Math.min(pdf.numPages, 5);
+      
+      for (let i = 1; i <= numPages; i++) {
+        try {
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 2.0 });
+          const canvas = document.createElement('canvas');
+          const context = canvas.getContext('2d');
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+          
+          await page.render({ canvasContext: context, viewport: viewport }).promise;
+          document.querySelector(".from-text").value = `🔍 OCR: Page ${i}/${numPages}...`;
+          
+          const result = await Tesseract.recognize(canvas, 'eng', {
+            logger: m => {
+              if (m.status === 'recognizing text') {
+                document.querySelector(".from-text").value = 
+                  `🔍 OCR Page ${i}: ${Math.round(m.progress * 100)}%`;
+              }
+            }
+          });
+          
+          allText += result.data.text + '\n\n';
+        } catch (error) {
+          console.error(`Error processing page ${i}:`, error);
+        }
+      }
+      return allText;
+    }
+
+    // Split text into chunks
+    function splitTextIntoChunks(text, chunkSize) {
+      const chunks = [];
+      const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+      let currentChunk = '';
+      
+      for (let sentence of sentences) {
+        if ((currentChunk + sentence).length > chunkSize && currentChunk) {
+          chunks.push(currentChunk.trim());
+          currentChunk = sentence;
+        } else {
+          currentChunk += ' ' + sentence;
+        }
+      }
+      if (currentChunk) chunks.push(currentChunk.trim());
+      return chunks.length > 0 ? chunks : [text.substring(0, chunkSize)];
+    }
+
+    // Download translation
+    document.getElementById("download-translation")?.addEventListener("click", () => {
+      const text = document.querySelector(".to-text").value.trim();
+      if (!text) {
+        alert("⚠️ No translation to download.");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = "data:text/plain;charset=utf-8," + encodeURIComponent(text);
+      a.download = "translation.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    // History functions
+    const historyList = document.getElementById('history-list');
+    const historyModal = document.getElementById('history-modal');
+
+    document.getElementById("view-history-btn").onclick = function() {
+      historyModal.style.display = 'block';
+      renderHistory();
+    };
+
+    document.getElementById("clear-history-btn").onclick = function() {
+      if (confirm("🗑️ Clear all translation history?")) {
+        localStorage.clear();
+        alert("✅ History cleared!");
+        renderHistory();
+      }
+    };
+
+    document.querySelector(".close-modal").onclick = function() {
+      historyModal.style.display = 'none';
+    };
+
+    window.onclick = function(event) {
+      if (event.target == historyModal) {
+        historyModal.style.display = 'none';
+      }
+    };
+
+    function renderHistory() {
+      const history = JSON.parse(localStorage.getItem('translationHistory')) || [];
+      historyList.innerHTML = '';
+      if (history.length === 0) {
+        historyList.innerHTML = '<p style="text-align:center;color:#666;">No history found.</p>';
+        return;
+      }
+      history.reverse().forEach((item, index) => {
+        const div = document.createElement('div');
+        div.innerHTML = `
+          <strong>Original:</strong> ${item.original}<br>
+          <strong>Translated:</strong> ${item.translated}
+        `;
+        historyList.appendChild(div);
+      });
+    }
+
+    function saveToHistory(original, translated) {
+      let history = JSON.parse(localStorage.getItem('translationHistory')) || [];
+      history.push({ original, translated, date: new Date().toLocaleString() });
+      if (history.length > 50) history.shift(); // Keep last 50
+      localStorage.setItem('translationHistory', JSON.stringify(history));
+    }
+  </script>
+</body>
+</html>
